@@ -2,7 +2,7 @@
 Test branch: `artwork-media`. Do not replace main before DM/player tests pass.
 
 ## Setup
-Download the branch ZIP, extract the entire folder, open index.html. It connects to the same Supabase campaign as production. The additive migrations `campaign_media.sql` and `campaign_media_main.sql` are already applied to Wishspire; do not run them again. On a fresh installation apply them in that order. SQL QA `campaign_media_main_test.sql` uses rollback-only fixtures. Run `node test-media.cjs` and `node test-media-main.cjs` for local mock tests.
+Download the branch ZIP, extract the entire folder, open index.html. It connects to the same Supabase campaign as production. The additive migrations `campaign_media.sql` and `campaign_media_main.sql` are already applied to Wishspire; do not run them again. On a fresh installation apply them in that order. SQL QA `campaign_media_main_test.sql` uses rollback-only fixtures. Run `node test-media.cjs`, `node test-media-main.cjs`, and `node test-hall-close.cjs` for local mock tests.
 
 ## Remaining browser checks
 1. As DM, open Archive → Joe (test). Click Set as main picture on an existing shared image. Refresh the page, then upload another picture as Test Immortal. Verify the selected portrait remains; ordinary players lack the main-picture controls.
@@ -10,7 +10,8 @@ Download the branch ZIP, extract the entire folder, open index.html. It connects
 3. Click landscape and portrait thumbnails; verify the full image is contained within the modal, including on a narrow screen. The viewport-constrained stage preserves aspect ratio.
 4. In the Journal, confirm reading/editing/saving still works and Test Immortal can upload artwork to a shared editable entry. Artwork is attached when reading, not while editing text. Verify as DM and confirm text remains unchanged.
 5. In the Hall, click Artwork · add or manage on an existing test achievement or record (not the Edit details dialog). Upload an image, set it as main, and confirm that it replaces the icon. Confirm an earned award's shared image is visible to a player and an unearned award is still hidden. Without artwork, the original icon stays.
-6. Save a backup through the existing private backup workflow after adding artwork. Download it, check integrity and run the established isolated restoration test. Never restore into production during a test.
+6. Return to Hub from the Hall with no edits (no warning). Change an unsaved achievement title or artwork setting (warning); cancel leaving and save, then leave without a warning.
+7. Save a backup through the existing private backup workflow after adding artwork. Download it, check integrity and run the established isolated restoration test. Never restore into production during a test.
 
 Archive/Atlas upload, privacy, reveal, multiple images and archiving/restoring passed user testing in v0.9.0. Automated database and mock tests passed for v0.9.1. Real browser repro/retest remains necessary.
 
