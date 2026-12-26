@@ -24,6 +24,7 @@ function save(t,id,revision,values,key='id'){let r=db[t].find(x=>x[key]===id);if
 function insert(t,v){let row={id:'id'+(++serial),revision:0,updated_at:new Date().toISOString(),...v};db[t].push(row);return row.id}
 const client={from:t=>new Query(t),rpc:async(name,a)=>{let data;try{switch(name){
  case 'atlas_create_floor':data=insert('atlas_floors',{floor_number:a.p_number,title:a.p_title,overview:'',exploration_status:'Discovered',revealed:false});db.atlas_private.push({floor_id:data,notes:'',revision:0});break;
+ case 'atlas_renumber_floor':if(member.role!=='dm')throw Error('Not permitted');if(db.atlas_floors.some(x=>x.id!==a.p_id&&x.floor_number===a.p_number))throw Error('That floor number is already in use.');data=save('atlas_floors',a.p_id,a.p_expected,{floor_number:a.p_number});break;
  case 'atlas_reveal_floor':data=save('atlas_floors',a.p_id,a.p_expected,{revealed:a.p_revealed});break;
  case 'atlas_create_category':data=insert('atlas_categories',{name:a.p_name,official:a.p_official,unlocked:a.p_unlocked,local_floor_id:a.p_local_floor});break;
  case 'atlas_manage_category':data=save('atlas_categories',a.p_id,a.p_expected,{name:a.p_name,unlocked:a.p_unlocked});break;
@@ -44,18 +45,32 @@ async function submit(f){await f.onsubmit({preventDefault(){}});await settle()}
 (async()=>{
  run("$('atlasPanel').hidden=false;atlasMode='shared'");await run('aLoad()');assert.match(panel().textContent,/No floors/);assert.equal(run('aFloors().length'),0);
  run("atlasMode='dm'");await run('aLoad()');run('aNewFloor()');let f=form();f.querySelectorAll('input')[0].value='0';f.querySelectorAll('input')[1].value='QA Entrance';await submit(f);assert.equal(run('atlasFloors[0].revealed'),false);assert.match(panel().textContent,/Hidden from party/);
- run('aManage()');let manager=form();manager.querySelectorAll('input')[0].value='QA Hidden Category';await submit(manager);assert.equal(run('atlasCategories[0].unlocked'),false);
+ run('aManage()');let manager=form();assert.equal(manager.querySelectorAll('label')[1].className,'atlas-check');manager.querySelectorAll('input')[0].value='QA Hidden Category';await submit(manager);assert.equal(run('atlasCategories[0].unlocked'),false);
  run("atlasMode='shared'");await run('aLoad()');assert.equal(run('aFloors().length'),0);assert.equal(run('aCategories().length'),0);
  run("atlasMode='dm'");await run('aLoad()');await run('aReveal(atlasFloors[0])');assert.equal(run('atlasFloors[0].revealed'),true);
- run("atlasMode='shared';member={user_id:'player',role:'player',display_name:'Test'}");await run('aLoad()');assert.equal(run('atlasFloors.length'),1);assert.equal(run('atlasCategories.length'),0);assert.equal(document.getElementById('atlasNew').hidden,true);assert.equal(document.getElementById('atlasManage').hidden,true);
- run('aAddSection(atlasFloors[0])');let custom=panel().querySelectorAll('form')[1];custom.querySelectorAll('input')[0].value='QA Custom';assert.equal(custom.querySelectorAll('input')[1].checked,true);await submit(custom);assert.equal(run('atlasSections.length'),1);
+ run("atlasMode='shared';member={user_id:'player',role:'player',display_name:'Test'}");await run('aLoad()');assert.equal(run('atlasFloors.length'),1);assert.equal(run('atlasCategories.length'),0);assert.equal(document.getElementById('atlasNew').hidden,true);assert.equal(document.getElementById('atlasManage').hidden,true);assert.equal(button(panel(),'Change floor number'),undefined);run('aRenumber(atlasFloors[0])');assert.equal(panel().querySelector('form'),null);
+ run('aAddSection(atlasFloors[0])');let custom=panel().querySelectorAll('form')[1];custom.querySelectorAll('input')[0].value='QA Custom';assert.equal(custom.querySelectorAll('input')[1].checked,true);assert.equal(custom.querySelectorAll('label')[1].className,'atlas-check');await submit(custom);assert.equal(run('atlasSections.length'),1);
  run('aEditSection(atlasFloors[0],atlasSections[0])');f=form();f.querySelector('textarea').value='**A useful discovery**';f.oninput();assert.equal(localStore.size,1);assert.equal(timers.size,1);await [...timers.values()][0]();await settle();assert.equal(run('atlasSections[0].body'),'**A useful discovery**');assert.equal(localStore.size,0);
  f.querySelector('textarea').value='Unsaved after collision';f.oninput();run("db.atlas_sections[0].revision++;db.atlas_sections[0].body='Other player saved'");await [...timers.values()][0]();await settle();assert.equal(run('db.atlas_sections[0].body'),'Other player saved');assert.equal(localStore.size,1);assert.match(panel().textContent,/Your text is still here/);
  run('aClearEditor()');await run('aLoad()');run('aEditSection(atlasFloors[0],atlasSections[0])');assert.match(panel().textContent,/older draft/);assert.equal(button(panel(),'Recover draft'),undefined);assert.equal(form().querySelector('textarea').value,'Other player saved');
  run('aClearEditor()');await run('aLoad()');run("$('atlasSearch').value='Other player saved';aList()");assert.match(document.getElementById('atlasList').textContent,/QA Entrance/);run("$('atlasCategoryFilter').value=atlasCategories[0].id;aList()");assert.match(document.getElementById('atlasList').textContent,/QA Custom/);
  await run("aMutation(()=>aRPC('atlas_add_link',{p_floor:atlasFloors[0].id,p_archive:'a',p_journal:null}),atlasFloors[0].id)");await settle();assert.match(document.getElementById('atlasContext').textContent,/Joe/);
  run("member={user_id:'dm',role:'dm',display_name:'DM'};atlasMode='dm'");await run('aLoad()');await run('aPrivate(atlasFloors[0])');f=form();f.querySelector('textarea').value='Private planning';f.oninput();assert.equal(run('atlasEditorState.draftKey'),null);await submit(f);assert.equal(run('db.atlas_private[0].notes'),'Private planning');
- run('aClearEditor()');await run('aLoad()');await run('aHistory(atlasFloors[0])');assert.match(panel().textContent,/Revision/);assert.match(panel().textContent,/Private preparation/);
+ run('aClearEditor()');await run('aLoad()');
+ const floorId=run('atlasFloors[0].id'),sectionId=run('atlasSections[0].id'),linkId=run('atlasLinks[0].id');
+ run("insert('atlas_floors',{floor_number:2,title:'Occupied floor',overview:'',exploration_status:'Discovered',revealed:false})");
+ await run('aLoad('+JSON.stringify(floorId)+')');
+ button(panel(),'Change floor number').onclick();f=form();assert.equal(f.querySelector('input').value,'0');
+ f.querySelector('input').value='2';await submit(f);assert.match(panel().textContent,/already in use/);assert.equal(run('db.atlas_floors[0].floor_number'),0);
+ f.querySelector('input').value='1';await submit(f);
+ assert.equal(run('aFloor('+JSON.stringify(floorId)+').floor_number'),1);
+ assert.equal(run('aFloor('+JSON.stringify(floorId)+').title'),'QA Entrance');
+ assert.equal(run('atlasSelected'),floorId);
+ assert.equal(run('atlasSections[0].id'),sectionId);
+ assert.equal(run('atlasLinks[0].id'),linkId);
+ assert.equal(run('db.atlas_private[0].notes'),'Private planning');
+ assert.equal(run("db.atlas_history.some(x=>x.record_kind==='floor'&&x.snapshot.floor_number===0)"),true);
+ await run('aHistory(aFloor('+JSON.stringify(floorId)+'))');assert.match(panel().textContent,/floor number/);assert.match(panel().textContent,/Revision/);assert.match(panel().textContent,/Private preparation/);
  run("closeAtlas();member={user_id:'player',role:'player',display_name:'Test'};$('atlasPanel').hidden=false");await run('aLoad()');assert.doesNotMatch(panel().textContent,/Private planning|QA Hidden Category/);assert.equal(document.getElementById('atlasDM').hidden,true);
- console.log('PASS: empty Atlas, hidden floor/category UI, player permissions UI, reusable sections, autosave, conflict and draft recovery, search/filter, links, private preparation and history (mock database).');
+ console.log('PASS: empty Atlas, hidden floor/category UI, player permissions UI, reusable sections, autosave, conflict and draft recovery, search/filter, links, private preparation, history, DM-only renumbering and duplicate rejection (mock database).');
 })().catch(e=>{console.error(e);process.exit(1)});
