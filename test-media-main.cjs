@@ -51,6 +51,10 @@ const button=(el,t)=>el.querySelectorAll('button').find(b=>b.textContent===t),ca
  let dmHost=new E('div'),cover;
  m.mount(dmHost,{kind:'archive',parentId:pk,canManage:true,canUpload:true,request:request(true),onCover:c=>{cover=c}});
  await tick();assert.equal(cover.caption,'Image 0');assert(card(dmHost,'Image 0').textContent.includes('Main picture'));
+ assert(!m.state().dirty&&!m.state().busy);
+ const uploadInput=dmHost.querySelectorAll('input').find(x=>x.type==='file');uploadInput.files=[{}];assert(m.state().dirty);uploadInput.files=[];assert(!m.state().dirty);
+ const pinned=card(dmHost,'Image 0');button(pinned,'Manage').onclick();let unsaved=pinned.querySelectorAll('input')[0];unsaved.value='Unsaved caption';assert(m.state().dirty);button(pinned,'Cancel').onclick();assert(!m.state().dirty);
+ 
  rows.push({...rows[1],id:uid(10),created_at:10,caption:'New upload',is_main:false});button(dmHost,'Refresh').onclick();await tick();assert.equal(cover.caption,'Image 0','new image must not replace pin');
  button(dmHost,'Next').onclick();await tick();assert.equal(cover.caption,'Image 0','pagination must not clear cover');
  // Select a DM-only picture from the second gallery page.
