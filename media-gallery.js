@@ -44,11 +44,11 @@ const registry=new Map();
 let observer;
 function mount(host,o){
  if(registry.has(host))registry.get(host)();
- let dead=false,version=0,urls=new Set(),viewer=null,offset=0,busy=false;
+ let dead=false,version=0,urls=new Set(),viewer=null,offset=0,busy=false,uploadDirty=()=>false;const manageDrafts=new Set();
  let live=()=>!dead&&host.isConnected&&(!o.alive||o.alive());
  let revoke=()=>{for(let u of urls)URL.revokeObjectURL(u);urls.clear();if(viewer){viewer.remove();viewer=null}};
  let dispose=()=>{if(dead)return;dead=true;version++;revoke();registry.delete(host);if(o.onCover)o.onCover(null)};
- registry.set(host,dispose);
+ dispose.state=()=>live()?{busy,dirty:uploadDirty()||[...manageDrafts].some(check=>check())}:{busy:false,dirty:false};registry.set(host,dispose);
  if(!observer){observer=new MutationObserver(()=>{for(let [h,stop] of registry)if(!h.isConnected)stop()});observer.observe(document.documentElement,{childList:true,subtree:true})}
  host.classList.add('wm-gallery');host.replaceChildren();
  const ident={kind:o.kind,parentId:o.parentId},call=(op,a={})=>o.request(op,{...ident,...a});
@@ -57,7 +57,7 @@ function mount(host,o){
  function report(t){if(live())status.textContent=t}
  function view(url,caption){if(!live())return;if(viewer)viewer.remove();const dialog=el('dialog',undefined,'wm-viewer');viewer=dialog;dialog.setAttribute('aria-label',caption||'Campaign artwork');let close=btn('Close',()=>dialog.close());close.className='wm-viewer-close';let stage=el('div',undefined,'wm-viewer-stage'),img=el('img');img.src=url;img.alt=caption||'Campaign artwork';stage.append(img);dialog.append(close,stage);if(caption)dialog.append(el('p',caption,'wm-viewer-caption'));dialog.addEventListener('close',()=>{dialog.remove();if(viewer===dialog)viewer=null});document.body.append(dialog);dialog.showModal();}
  async function load(){
-  if(!live()||busy)return;let v=++version;revoke();if(o.onCover)o.onCover(null);images.replaceChildren();controls.replaceChildren();report('Loading artwork…');
+  if(!live()||busy)return;let v=++version;revoke();if(o.onCover)o.onCover(null);images.replaceChildren();controls.replaceChildren();manageDrafts.clear();report('Loading artwork…');
   try{let [rows,firstPage]=offset?await Promise.all([call('mediaList',{start:offset}),call('mediaList',{start:0})]):[await call('mediaList',{start:0}),null];if(!live()||v!==version)return;
    if(offset&&!rows.length){offset=Math.max(0,offset-8);return load()}
    report(rows.length?'':'No artwork yet.');
@@ -81,18 +81,18 @@ function mount(host,o){
  function manage(r,card,b){
   if(!live()||card.querySelector('.wm-manage'))return;b.disabled=true;let panel=el('div',undefined,'wm-manage'),caption=el('input');caption.value=r.caption;caption.maxLength=160;
   let privacy=el('input');privacy.type='checkbox';privacy.checked=r.dm_only;privacy.disabled=PRIVATE.includes(o.kind);
-  let archived=el('input');archived.type='checkbox';archived.checked=r.archived;
+  let archived=el('input');archived.type='checkbox';archived.checked=r.archived;const checkDraft=()=>panel.isConnected&&(caption.value!==r.caption||privacy.checked!==r.dm_only||archived.checked!==r.archived);manageDrafts.add(checkDraft);
   let save=btn('Save artwork',async()=>{if(busy||!live())return;busy=true;save.disabled=true;try{await call('mediaUpdate',{id:r.id,revision:r.revision,caption:caption.value.trim(),private:privacy.checked,archived:archived.checked});busy=false;await load()}catch(e){report(e.message);busy=false;save.disabled=false}});
-  panel.append(el('label','Caption'),caption,box(PRIVATE.includes(o.kind)?'Private record — DM only':'DM only',privacy),box('Archived (retained for recovery)',archived),save,btn('Cancel',()=>{panel.remove();b.disabled=false}));card.append(panel);
+  panel.append(el('label','Caption'),caption,box(PRIVATE.includes(o.kind)?'Private record — DM only':'DM only',privacy),box('Archived (retained for recovery)',archived),save,btn('Cancel',()=>{manageDrafts.delete(checkDraft);panel.remove();b.disabled=false}));card.append(panel);
  }
  if(o.canUpload){
   let file=el('input');file.type='file';file.accept=MIMES.join(',');file.setAttribute('aria-label','Choose artwork image');
   let caption=el('input');caption.placeholder='Caption (optional)';caption.maxLength=160;caption.setAttribute('aria-label','Artwork caption');
   let privacy=el('input');privacy.type='checkbox';privacy.checked=!!o.canManage;privacy.disabled=PRIVATE.includes(o.kind);
-  let upload=btn('Upload artwork',async()=>{if(!live()||busy)return;if(!file.files?.[0]){report('Choose an image first.');return}busy=true;upload.disabled=true;file.disabled=true;report('Compressing image…');try{let packed=await compress(file.files[0]);if(!live())return;report('Saving artwork…');await call('mediaUpload',{mime:packed.mime,payload:packed.payload,caption:caption.value.trim(),private:!!privacy.checked});if(!live())return;file.value='';caption.value='';offset=0;busy=false;await load()}catch(e){report(e.message||'Upload failed.')}finally{busy=false;upload.disabled=false;file.disabled=false}});
+  uploadDirty=()=>!!file.files?.length||!!caption.value.trim();let upload=btn('Upload artwork',async()=>{if(!live()||busy)return;if(!file.files?.[0]){report('Choose an image first.');return}busy=true;upload.disabled=true;file.disabled=true;report('Compressing image…');try{let packed=await compress(file.files[0]);if(!live())return;report('Saving artwork…');await call('mediaUpload',{mime:packed.mime,payload:packed.payload,caption:caption.value.trim(),private:!!privacy.checked});if(!live())return;file.value='';caption.value='';offset=0;busy=false;await load()}catch(e){report(e.message||'Upload failed.')}finally{busy=false;upload.disabled=false;file.disabled=false}});
   form.append(file,caption);if(o.canManage)form.append(box(PRIVATE.includes(o.kind)?'Private record — DM only':'DM only (uncheck to share when the record is visible)',privacy));form.append(upload,el('small','JPEG, PNG or WebP · resized and compressed automatically. Artwork is saved separately from text.'));host.append(form);
  }
  load();return dispose;
 }
-root.WishspireMedia={createAPI,mount,compress,hexToBytes,bytesToHex,disposeAll:()=>{for(let stop of [...registry.values()])stop()}};
+root.WishspireMedia={createAPI,mount,compress,hexToBytes,bytesToHex,state:()=>{let busy=false,dirty=false;for(let stop of registry.values()){let state=stop.state();busy||=state.busy;dirty||=state.dirty}return {busy,dirty}},disposeAll:()=>{for(let stop of [...registry.values()])stop()}};
 })(window);
