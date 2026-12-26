@@ -118,7 +118,7 @@ create function public.atlas_create_floor(p_number integer,p_title text) returns
 language plpgsql security definer set search_path='' as $$
 declare v_id uuid;
 begin
- if not public.is_dm() then raise exception 'Not permitted' using errcode='42501'; end if;
+ if not coalesce(public.is_dm(),false) then raise exception 'Not permitted' using errcode='42501'; end if;
  insert into public.atlas_floors(floor_number,title) values(p_number,btrim(p_title)) returning id into v_id;
  insert into public.atlas_private(floor_id) values(v_id);
  return v_id;
@@ -128,7 +128,7 @@ create function public.atlas_save_floor(p_id uuid,p_expected bigint,p_title text
 language plpgsql security definer set search_path='' as $$
 declare v_revision bigint;
 begin
- if not public.is_campaign_member() then raise exception 'Not permitted' using errcode='42501'; end if;
+ if not coalesce(public.is_campaign_member(),false) then raise exception 'Not permitted' using errcode='42501'; end if;
  update public.atlas_floors set title=btrim(p_title),exploration_status=p_status,overview=coalesce(p_overview,'')
  where id=p_id and revision=p_expected and (revealed or public.is_dm()) returning revision into v_revision;
  if not found then raise exception 'Record unavailable or revised. Refresh before saving.' using errcode='40001'; end if;
@@ -139,7 +139,7 @@ create function public.atlas_reveal_floor(p_id uuid,p_expected bigint,p_revealed
 language plpgsql security definer set search_path='' as $$
 declare v_revision bigint;
 begin
- if not public.is_dm() then raise exception 'Not permitted' using errcode='42501'; end if;
+ if not coalesce(public.is_dm(),false) then raise exception 'Not permitted' using errcode='42501'; end if;
  update public.atlas_floors set revealed=p_revealed where id=p_id and revision=p_expected returning revision into v_revision;
  if not found then raise exception 'Record unavailable or revised. Refresh before saving.' using errcode='40001'; end if;
  return v_revision;
@@ -149,7 +149,7 @@ create function public.atlas_save_private(p_floor uuid,p_expected bigint,p_notes
 language plpgsql security definer set search_path='' as $$
 declare v_revision bigint;
 begin
- if not public.is_dm() then raise exception 'Not permitted' using errcode='42501'; end if;
+ if not coalesce(public.is_dm(),false) then raise exception 'Not permitted' using errcode='42501'; end if;
  update public.atlas_private set notes=coalesce(p_notes,'') where floor_id=p_floor and revision=p_expected returning revision into v_revision;
  if not found then raise exception 'Record unavailable or revised. Refresh before saving.' using errcode='40001'; end if;
  return v_revision;
@@ -157,9 +157,9 @@ end $$;
 
 create function public.atlas_create_category(p_name text,p_official boolean,p_unlocked boolean,p_local_floor uuid default null) returns uuid
 language plpgsql security definer set search_path='' as $$
-declare v_id uuid; v_dm boolean:=public.is_dm();
+declare v_id uuid; v_dm boolean:=coalesce(public.is_dm(),false);
 begin
- if not public.is_campaign_member() or (not v_dm and (p_official or not p_unlocked)) then raise exception 'Not permitted' using errcode='42501'; end if;
+ if not coalesce(public.is_campaign_member(),false) or (not v_dm and (p_official or not p_unlocked)) then raise exception 'Not permitted' using errcode='42501'; end if;
  if p_local_floor is not null and not exists(select 1 from public.atlas_floors f where f.id=p_local_floor and (f.revealed or v_dm)) then raise exception 'Not permitted' using errcode='42501'; end if;
  if not v_dm and not exists(select 1 from public.atlas_floors f where f.revealed) then raise exception 'Not permitted' using errcode='42501'; end if;
  if exists(select 1 from public.atlas_categories c where lower(btrim(c.name))=lower(btrim(p_name))
@@ -172,7 +172,7 @@ create function public.atlas_manage_category(p_id uuid,p_expected bigint,p_name 
 language plpgsql security definer set search_path='' as $$
 declare v_revision bigint;
 begin
- if not public.is_dm() then raise exception 'Not permitted' using errcode='42501'; end if;
+ if not coalesce(public.is_dm(),false) then raise exception 'Not permitted' using errcode='42501'; end if;
  update public.atlas_categories set name=btrim(p_name),unlocked=p_unlocked where id=p_id and revision=p_expected returning revision into v_revision;
  if not found then raise exception 'Record unavailable or revised. Refresh before saving.' using errcode='40001'; end if;
  return v_revision;
@@ -182,7 +182,7 @@ create function public.atlas_add_section(p_floor uuid,p_category uuid,p_body tex
 language plpgsql security definer set search_path='' as $$
 declare v_id uuid;
 begin
- if not public.is_campaign_member()
+ if not coalesce(public.is_campaign_member(),false)
  or not exists(select 1 from public.atlas_floors f where f.id=p_floor and (f.revealed or public.is_dm()))
  or not exists(select 1 from public.atlas_categories c where c.id=p_category and c.unlocked and (c.local_floor_id is null or c.local_floor_id=p_floor))
  then raise exception 'Floor or category unavailable' using errcode='42501'; end if;
@@ -194,7 +194,7 @@ create function public.atlas_save_section(p_id uuid,p_expected bigint,p_body tex
 language plpgsql security definer set search_path='' as $$
 declare v_revision bigint;
 begin
- if not public.is_campaign_member() then raise exception 'Not permitted' using errcode='42501'; end if;
+ if not coalesce(public.is_campaign_member(),false) then raise exception 'Not permitted' using errcode='42501'; end if;
  update public.atlas_sections s set body=coalesce(p_body,'') where s.id=p_id and s.revision=p_expected
  and exists(select 1 from public.atlas_floors f where f.id=s.floor_id and (f.revealed or public.is_dm()))
  and exists(select 1 from public.atlas_categories c where c.id=s.category_id and (c.unlocked or public.is_dm())) returning revision into v_revision;
@@ -205,7 +205,7 @@ end $$;
 create function public.atlas_remove_section(p_id uuid,p_expected bigint) returns void
 language plpgsql security definer set search_path='' as $$
 begin
- if not public.is_campaign_member() then raise exception 'Not permitted' using errcode='42501'; end if;
+ if not coalesce(public.is_campaign_member(),false) then raise exception 'Not permitted' using errcode='42501'; end if;
  delete from public.atlas_sections s where s.id=p_id and s.revision=p_expected
  and exists(select 1 from public.atlas_floors f where f.id=s.floor_id and (f.revealed or public.is_dm()))
  and exists(select 1 from public.atlas_categories c where c.id=s.category_id and (c.unlocked or public.is_dm()));
@@ -216,7 +216,7 @@ create function public.atlas_add_link(p_floor uuid,p_archive uuid,p_journal uuid
 language plpgsql security definer set search_path='' as $$
 declare v_id uuid;
 begin
- if not public.is_campaign_member() or num_nonnulls(p_archive,p_journal)<>1
+ if not coalesce(public.is_campaign_member(),false) or num_nonnulls(p_archive,p_journal)<>1
  or not exists(select 1 from public.atlas_floors f where f.id=p_floor and (f.revealed or public.is_dm()))
  or (p_archive is not null and not exists(select 1 from public.directory_entries d where d.id=p_archive and not d.dm_only))
  or (p_journal is not null and not exists(select 1 from public.journal_entries j where j.id=p_journal and not j.dm_only))
@@ -227,7 +227,7 @@ end $$;
 create function public.atlas_remove_link(p_id uuid) returns void
 language plpgsql security definer set search_path='' as $$
 begin
- if not public.is_campaign_member() then raise exception 'Not permitted' using errcode='42501'; end if;
+ if not coalesce(public.is_campaign_member(),false) then raise exception 'Not permitted' using errcode='42501'; end if;
  delete from public.atlas_links l where l.id=p_id and exists(select 1 from public.atlas_floors f where f.id=l.floor_id and (f.revealed or public.is_dm()))
  and ((l.archive_id is not null and exists(select 1 from public.directory_entries d where d.id=l.archive_id and not d.dm_only))
  or (l.journal_id is not null and exists(select 1 from public.journal_entries j where j.id=l.journal_id and not j.dm_only)));
