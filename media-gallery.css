@@ -9,3 +9,13 @@
 .medal.wm-has-cover .wm-cover{width:100%;height:100%;min-height:0}
 .medal.wm-has-cover .wm-cover img{object-fit:cover;max-height:none}
 .medal.wm-has-cover .wm-cover span{font-size:.62rem}
+
+/* Artwork viewer: fixed inside the active viewport (including sandboxed frames). */
+.wm-viewer{position:fixed;inset:0;margin:auto;width:min(960px,calc(100vw - 24px));height:min(860px,calc(100vh - 24px));max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);min-width:0;min-height:0;padding:12px;box-sizing:border-box;border:1px solid #be9859;border-radius:8px;overflow:hidden}
+@supports(height:100dvh){.wm-viewer{height:min(860px,calc(100dvh - 24px));max-height:calc(100dvh - 24px)}}
+.wm-viewer[open]{display:flex;flex-direction:column;align-items:center;gap:8px}
+.wm-viewer .wm-viewer-close{flex:0 0 auto;align-self:flex-end;margin:0}
+.wm-viewer-stage{display:flex;flex:1 1 0;min-width:0;min-height:0;width:100%;align-items:center;justify-content:center;overflow:hidden}
+.wm-viewer .wm-viewer-stage img{display:block;max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;margin:0}
+.wm-viewer .wm-viewer-caption{flex:0 1 auto;max-height:24%;max-width:100%;margin:0;padding:2px 4px;overflow:auto;overflow-wrap:anywhere}
+.wm-card .wm-main-choice{margin:3px 5px 3px 0;font-size:.82rem}
