@@ -7,7 +7,7 @@ for(let [name,source] of [['Journal',journal],['Hall',hall]]){
  assert(!source.includes('<link rel="stylesheet" href="wishspire-theme.css'),name+' must not rely on external CSS');
  assert(source.includes('document.body.classList.toggle("wish-embedded",window.parent!==window)'));
 }
-for(const panel of ['homeNav','journalPanel','hallPanel']){
+for(const panel of ['homeNav','journalPanel','hallPanel','clockPanel']){
  const start=index.indexOf('id="'+panel+'"'),end=index.indexOf('</nav>',start);
  const nav=index.slice(start,end);
  for(const name of ['Hub','Archive','Atlas','Journal','Clock','Hall'])assert(nav.includes('>'+name+'</button>'),panel+' missing '+name);
@@ -15,6 +15,14 @@ for(const panel of ['homeNav','journalPanel','hallPanel']){
 assert(index.includes('sandbox="allow-scripts allow-modals"'));
 assert(index.includes('sandbox="allow-scripts allow-modals allow-forms"'));
 assert(!/id="(?:journalFrame|hallFrame)"[^>]*allow-same-origin/.test(index));
+// Clock's outer navigation leaves its embedded timing and sound implementation alone.
+const clockEls={clockPanel:{hidden:false},clockStatus:{textContent:''},closeClock:{},openClock:{},home:{},clockFrame:{removeAttribute(){}}};
+let clockDestinations=[],clockCloses=0;
+const clockContext=vm.createContext({$:id=>clockEls[id],member:{role:'dm'},document:{body:{classList:{remove(){clockCloses++},add(){}}}},window:{scrollTo(){}},goToWishPage:t=>clockDestinations.push(t),pollClock(){}});
+const clockSnippet=index.slice(index.indexOf('function closeClock(){'),index.indexOf('async function pollClock(){'));
+vm.runInContext('let clockBusy=true;'+clockSnippet,clockContext);
+vm.runInContext("leaveClock('openJournal')",clockContext);assert.equal(clockCloses,0);assert.match(clockEls.clockStatus.textContent,/Saving/);
+vm.runInContext("clockBusy=false;leaveClock('openJournal')",clockContext);assert.equal(clockCloses,1);assert.deepEqual(clockDestinations,['openJournal']);
 // Parent: a click stores a single requested target. Only the active child frame
 // and matching, affirmative close result may switch pages.
 const els={},events=[],messages=[],destinations=[];
