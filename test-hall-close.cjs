@@ -14,8 +14,8 @@ listeners[0]({source:{},data:{type:'hall-close-request',request:1}});assert.equa
 listeners[0]({source:parent,data:{type:'hall-close-request',request:2}});assert.equal(messages[0].request,2);assert(!messages[0].dirty);
 let index=read('index.html'),i=index.indexOf('let hallReady=false'),j=index.indexOf("window.addEventListener('message',async e=>",i);
 let el={},frames=[],events=[],confirmCalls=0,confirmResult=false,closeCalls=0;
-for(let name of ['hallPanel','hallFrame','home','hallCloseStatus','closeHall','openHall'])el[name]={hidden:true,textContent:'',contentWindow:{postMessage:m=>frames.push(m)},removeAttribute:()=>closeCalls++};
-const hub=vm.createContext({$:id=>el[id],member:{role:'dm'},document:{body:{classList:{add(){},remove(){}}}},window:{scrollTo(){},addEventListener:(t,f)=>events.push(f)},confirm:()=>{confirmCalls++;return confirmResult}});
+for(let name of ['hallPanel','hallFrame','home','hallCloseStatus','closeHall','openHall','hallBannerUser'])el[name]={hidden:true,textContent:'',contentWindow:{postMessage:m=>frames.push(m)},removeAttribute:()=>closeCalls++};
+let destinations=[];const hub=vm.createContext({$:id=>el[id],member:{role:'dm'},goToWishPage:t=>destinations.push(t),document:{body:{classList:{add(){},remove(){}}}},window:{scrollTo(){},addEventListener:(t,f)=>events.push(f)},confirm:()=>{confirmCalls++;return confirmResult}});
 vm.runInContext(index.slice(i,j),hub);
 const send=(data,source=el.hallFrame.contentWindow)=>events[0]({source,data});
 el.openHall.onclick();send({type:'hall-ready'});
@@ -29,4 +29,14 @@ send({type:'hall-close-state',request,dirty:true,busy:false});assert.equal(confi
 confirmResult=true;el.closeHall.onclick();request=frames.at(-1).request;
 send({type:'hall-close-state',request,dirty:true,busy:false});assert.equal(confirmCalls,2);assert.equal(closeCalls,2);
 el.openHall.onclick();el.closeHall.onclick();assert.equal(confirmCalls,2);assert.equal(closeCalls,3);
+// A direct navigation must use the same handshake as Hub.
+el.openHall.onclick();send({type:'hall-ready'});vm.runInContext("leaveHall('openAtlas')",hub);
+request=frames.at(-1).request;
+vm.runInContext("leaveHall('openJournal')",hub);assert.equal(frames.at(-1).request,request);
+send({type:'hall-close-state',request:request-1,dirty:false,busy:false});assert.equal(closeCalls,3);
+send({type:'hall-close-state',request,dirty:false,busy:false});assert.equal(closeCalls,4);assert.equal(destinations.at(-1),'openAtlas');
+el.openHall.onclick();send({type:'hall-ready'});vm.runInContext("leaveHall('openDirectory')",hub);request=frames.at(-1).request;
+confirmResult=false;send({type:'hall-close-state',request,dirty:true,busy:false});assert.equal(closeCalls,4);assert.equal(destinations.at(-1),'openAtlas');
+vm.runInContext("leaveHall('openJournal')",hub);request=frames.at(-1).request;
+send({type:'hall-close-state',request,dirty:false,busy:false});assert.equal(closeCalls,5);assert.equal(destinations.at(-1),'openJournal');
 console.log('PASS: Hall clean exit, unsaved edit warning, save-in-progress guard, user cancellation, ignored foreign messages, and early exit before frame ready.');
