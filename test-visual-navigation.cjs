@@ -1,0 +1,53 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const read=n=>fs.readFileSync(__dirname+'/'+n,'utf8');
+const index=read('index.html'),journal=read('journal.html'),hall=read('hall.html'),theme=read('wishspire-theme.css');
+for(let [name,source] of [['Journal',journal],['Hall',hall]]){
+ const css=source.match(/<!-- WISHSPIRE_THEME_EMBED_BEGIN -->\n<style>\n([\s\S]*?)<\/style>\n<!-- WISHSPIRE_THEME_EMBED_END -->/);
+ assert(css&&css[1]===theme,name+' must contain theme, independent of file:// iframe CSS access');
+ assert(!source.includes('<link rel="stylesheet" href="wishspire-theme.css'),name+' must not rely on external CSS');
+ assert(source.includes('document.body.classList.toggle("wish-embedded",window.parent!==window)'));
+}
+for(const panel of ['homeNav','journalPanel','hallPanel']){
+ const start=index.indexOf('id="'+panel+'"'),end=index.indexOf('</nav>',start);
+ const nav=index.slice(start,end);
+ for(const name of ['Hub','Archive','Atlas','Journal','Clock','Hall'])assert(nav.includes('>'+name+'</button>'),panel+' missing '+name);
+}
+assert(index.includes('sandbox="allow-scripts allow-modals"'));
+assert(index.includes('sandbox="allow-scripts allow-modals allow-forms"'));
+assert(!/id="(?:journalFrame|hallFrame)"[^>]*allow-same-origin/.test(index));
+// Parent: a click stores a single requested target. Only the active child frame
+// and matching, affirmative close result may switch pages.
+const els={},events=[],messages=[],destinations=[];
+let closeCount=0,refreshes=0;
+for(const id of ['journalPanel','journalFrame','journalCloseStatus','journalBannerUser','home','closeJournal','openJournal','openAtlas'])els[id]={hidden:true,textContent:'',contentWindow:{postMessage:m=>messages.push(m)},removeAttribute(){closeCount++}};
+const hub=vm.createContext({$:id=>els[id],member:{role:'dm'},window:{scrollTo(){},addEventListener:(type,fn)=>events.push(fn)},document:{body:{classList:{add(){},remove(){}}}},goToWishPage:t=>destinations.push(t),setJournalDirty(){},refreshSession:()=>refreshes++});
+let parentSnippet=index.slice(index.indexOf('function closeJournal(){'),index.indexOf('async function result(q)'));
+vm.runInContext("let journalReady=false,journalDirty=false,journalCloseSeq=0,journalCloseWaiting=null;"+parentSnippet,hub);
+let send=(data,source=els.journalFrame.contentWindow)=>events[0]({source,data}),request=()=>messages.at(-1).request;
+els.openJournal.onclick();send({type:'journal-ready'});
+vm.runInContext("leaveJournal('openAtlas')",hub);let r=request();
+vm.runInContext("leaveJournal('openHall')",hub);assert.equal(request(),r,'rapid click cannot replace pending destination');
+send({type:'journal-close-state',request:r,ready:true},{});assert.equal(closeCount,0);
+send({type:'journal-close-state',request:r-1,ready:true});assert.equal(closeCount,0);
+send({type:'journal-close-state',request:r,ready:false,busy:true});assert.equal(closeCount,0);assert.match(els.journalCloseStatus.textContent,/Saving/);
+vm.runInContext("leaveJournal('openArchive')",hub);r=request();send({type:'journal-close-state',request:r,ready:false});assert.equal(closeCount,0);
+vm.runInContext("leaveJournal('openAtlas')",hub);r=request();send({type:'journal-close-state',request:r,ready:true});assert.equal(closeCount,1);assert.equal(refreshes,1);assert.deepEqual(destinations,['openAtlas']);
+els.openJournal.onclick();send({type:'journal-ready'});els.closeJournal.onclick();r=request();send({type:'journal-close-state',request:r,ready:true});assert.equal(closeCount,2);
+els.openJournal.onclick();vm.runInContext("leaveJournal('openHall')",hub);assert.equal(closeCount,3);assert.equal(destinations.at(-1),'openHall');
+// Child: actual close request path must preserve finishEdit and report refusal,
+ // busy state and artwork changes before the parent is allowed to navigate.
+const parent={postMessage:m=>responses.push(m)},responses=[],listeners=[],state={busy:false,dirty:false};
+let finishCalls=0,finishResult=false,confirmResult=false;
+const child=vm.createContext({parent,window:{WishspireMedia:{state:()=>state},addEventListener:(t,f)=>listeners.push(f)},confirm:()=>confirmResult,run:async f=>f(),finishEdit:async allow=>{assert.equal(allow,true);finishCalls++;return finishResult}});
+const childCode=journal.slice(journal.indexOf("window.addEventListener('message',async e=>{\n if(e.source!==parent||e.data?.type!=='journal-close-request')"),journal.indexOf('setInterval(pollLocks'));
+vm.runInContext('let busy=false;'+childCode,child);
+(async()=>{
+ assert.equal(responses.shift().type,'journal-ready');
+ const send=async(request,source=parent)=>listeners[0]({source,data:{type:'journal-close-request',request}});
+ await send(1,{});assert.equal(responses.length,0);
+ vm.runInContext('busy=true',child);await send(2);assert.equal(responses.at(-1).busy,true);assert.equal(finishCalls,0);
+ vm.runInContext('busy=false',child);state.dirty=true;await send(3);assert.equal(responses.at(-1).ready,false);assert.equal(finishCalls,0);
+ state.dirty=false;await send(4);assert.equal(responses.at(-1).ready,false);assert.equal(finishCalls,1);
+ finishResult=true;await send(5);assert.equal(responses.at(-1).ready,true);assert.equal(responses.at(-1).request,5);assert.equal(finishCalls,2);
+ console.log('PASS: embedded themes, six navigation tabs on Hub/Journal/Hall, child isolation, journal busy/refusal/draft preservation, request correlation, direct navigation.');
+})().catch(e=>{console.error(e);process.exitCode=1});
