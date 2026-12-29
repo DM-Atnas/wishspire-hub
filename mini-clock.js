@@ -47,6 +47,7 @@ const destinations=[
 ];
 function create({document,openFromReport,onLocation}){
  const entries=[];
+ const context=banner=>banner?.querySelector?.('.wish-header-context')||banner;
  function make(tag,cls,text){
   const el=document.createElement(tag);el.className=cls;if(text!==undefined)el.textContent=text;return el;
  }
@@ -58,7 +59,7 @@ function create({document,openFromReport,onLocation}){
   const icon=make('span','wish-mini-icon');icon.setAttribute('aria-hidden','true');
   const readout=make('span','wish-mini-readout');
   const time=make('span','wish-mini-time'),status=make('span','wish-mini-status');
-  readout.append(time,status);box.append(icon,readout);banner.append(box);
+  readout.append(time,status);box.append(icon,readout);context(banner).append(box);
   entries.push({box,icon,time,status,route});
  }
  const control=make('label','wish-mini-control','Header clock');
@@ -66,7 +67,7 @@ function create({document,openFromReport,onLocation}){
  const select=make('select','wish-mini-select');select.setAttribute('aria-label','Header clock location');
  for(const [value,label] of [['town','Town'],['tower','Tower']]){const option=make('option','',label);option.value=value;select.append(option);}
  select.onchange=()=>onLocation(select.value);
- control.append(select);document.querySelector('#clockPanel .wish-nav-banner')?.append(control);
+ control.append(select);context(document.querySelector('#clockPanel .wish-nav-banner'))?.append(control);
  function render({row,member,now=Date.now(),lastSync,failed,busy}){
   const state=snapshot(row,now,lastSync,failed);
   for(const {box,icon,time,status,route} of entries){
