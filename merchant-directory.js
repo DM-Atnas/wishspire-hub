@@ -10,7 +10,9 @@ const trim=v=>str(v).trim();
 const norm=v=>trim(v).toLocaleLowerCase();
 const shopName=s=>str(s?.title)||'Unnamed merchant';
 const location=s=>str(s?.content?.location);
-const visibleShops=shops=>shops.filter(s=>s.entry_type==='merchant'&&!s.dm_only).sort((a,b)=>shopName(a).localeCompare(shopName(b)));
+const isBusiness=s=>['merchant','inn'].includes(s?.entry_type);
+const shopType=s=>s?.entry_type==='inn'?'Inn / tavern':'Merchant / shop';
+const visibleShops=shops=>shops.filter(s=>isBusiness(s)&&!s.dm_only).sort((a,b)=>shopName(a).localeCompare(shopName(b)));
 function itemData(raw){
  const item={name:trim(raw.name),price:trim(raw.price),category:raw.category||'Other',availability:raw.availability||'Unknown',notes:trim(raw.notes)};
  if(!item.name||item.name.length>180)throw Error('Enter an item or service name (1–180 characters).');
@@ -36,11 +38,11 @@ function matches(text,query){return norm(query).split(/\s+/).every(part=>norm(te
 function filterItems(items,shops,opts={}){
  const map=new Map(visibleShops(shops).map(s=>[s.id,s]));
  return items.filter(i=>{
-  const s=map.get(i.merchant_id);return s&&!i.archived&&(!opts.category||i.category===opts.category)&&(!opts.availability||i.availability===opts.availability)&&(!opts.location||location(s)===opts.location)&&matches([i.name,i.price,i.notes,i.category,i.availability,shopName(s),location(s)].join(' '),opts.query);
+  const s=map.get(i.merchant_id);return s&&!i.archived&&(!opts.category||i.category===opts.category)&&(!opts.availability||i.availability===opts.availability)&&(!opts.location||location(s)===opts.location)&&matches([i.name,i.price,i.notes,i.category,i.availability,shopName(s),shopType(s),location(s)].join(' '),opts.query);
  }).sort((a,b)=>a.name.localeCompare(b.name)||shopName(map.get(a.merchant_id)).localeCompare(shopName(map.get(b.merchant_id))));
 }
 function previousData(s){return {...itemData(s),archived:!!s.archived}}
-function create({client,readRows,result,getMember,canEdit,canLeave,isDirty,isBusy,setDirty,setBusy,reportMembers,openMerchant,newMerchant,confirm:ask=root.confirm?.bind(root)}){
+function create({client,readRows,result,getMember,canEdit,canLeave,isDirty,isBusy,setDirty,setBusy,reportMembers,openMerchant,onCreated,returnDirectory,confirm:ask=root.confirm?.bind(root)}){
  const el=(tag,cls,text)=>{let n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
  const button=(text,fn,cls)=>{let b=el('button',cls,text);b.type='button';b.onclick=fn;return b};
  const muted=t=>el('p','merchant-muted',t);
@@ -65,17 +67,44 @@ function create({client,readRows,result,getMember,canEdit,canLeave,isDirty,isBus
   let shops=visibleShops(allShops),items=[],loaded=false;
   const map=new Map(shops.map(s=>[s.id,s]));
   const head=el('div','merchant-directory-head'),heading=el('div');heading.append(el('h2','','Merchant directory'),muted('Search the party’s last known items, services, prices and locations.'));
-  head.append(heading,button('+ New merchant',()=>{if(alive()&&canLeave())newMerchant()},'merchant-primary'));host.replaceChildren(head);
+  const addBusiness=button('+ New merchant / inn',()=>businessForm(),'merchant-primary');head.append(heading,addBusiness);host.replaceChildren(head);
   const controls=el('div','merchant-filters'),q=input('Search items, merchants or notes…','','200','search'),cat=select(CATEGORIES,'','All categories'),av=select(AVAILABILITY,'','All availability'),loc=select([...new Set(shops.map(location).filter(Boolean))].sort(),'','All locations');
   controls.append(label('Search',q),label('Category',cat),label('Availability',av),label('Location',loc));
-  const msg=el('p','merchant-muted','Loading inventories…'),list=el('div','merchant-results'),stores=el('div','merchant-stores');
-  msg.setAttribute('role','status');host.append(controls,msg,list,stores);
+  const msg=el('p','merchant-muted','Loading inventories…'),list=el('div','merchant-results'),stores=el('div','merchant-stores'),creator=el('div','merchant-new-business');
+  msg.setAttribute('role','status');host.append(creator,controls,msg,list,stores);
+  function businessForm(){
+   if(!canStart(alive)||!canLeave())return;
+   setDirty(true);addBusiness.hidden=true;controls.hidden=true;msg.hidden=true;list.hidden=true;stores.hidden=true;
+   const f=el('form','merchant-item-form merchant-business-form'),formMsg=el('p','merchant-form-message');formMsg.setAttribute('role','status');
+   f.append(el('h3','','New merchant or inn'),muted('Record the business first. Add items, lodging or services after saving.'));
+   const name=input('Business name','',180),type=select(['Merchant / shop','Inn / tavern'],'Merchant / shop'),loc=input('Location (optional)','',180),summary=input('Short summary (optional)','',300),desc=area('Description or notes (optional)','',6000);
+   name.required=true;
+   let top=el('div','merchant-form-grid');top.append(label('Business name *',name),label('Business type',type));f.append(top,label('Location',loc),label('Short summary',summary),label('Description / notes',desc));
+   const actions=el('div','merchant-actions'),save=el('button','merchant-primary','Create business'),cancel=button('Cancel',()=>{if(!isBusy())finish()});
+   save.type='submit';actions.append(save,cancel);f.append(formMsg,actions);creator.replaceChildren(f);
+   function finish(){activeCancel=null;creator.replaceChildren();addBusiness.hidden=false;controls.hidden=false;msg.hidden=false;list.hidden=false;stores.hidden=false;setDirty(false)}
+   activeCancel=finish;name.focus();
+   f.onsubmit=async ev=>{
+    ev.preventDefault();if(!alive()||isBusy())return;
+    if(!trim(name.value)){notice(formMsg,'Enter a business name.');return}
+    if(trim(name.value).length>180){notice(formMsg,'Business name must be 180 characters or fewer.');return}
+    const entry_type=type.value==='Inn / tavern'?'inn':'merchant';
+    const content={location:trim(loc.value),summary:trim(summary.value),description:trim(desc.value)};
+    setBusy(true);save.disabled=true;cancel.disabled=true;notice(formMsg,'Saving…');
+    try{
+     const saved=await result(client.from('directory_entries').insert({title:trim(name.value),entry_type,party_editable:true,content}).select('id').single());
+     if(!saved?.id)throw Error('The business could not be saved.');
+     if(!alive())return;
+     setBusy(false);finish();onCreated(saved.id);
+    }catch(e){if(alive()){setBusy(false);save.disabled=false;cancel.disabled=false;notice(formMsg,e.message+' Your unsaved text is still here.')}}
+   };
+  }
   function render(){
    if(!alive())return;
    let opts={query:q.value,category:cat.value,availability:av.value,location:loc.value};
    const found=filterItems(items,shops,opts);
    list.replaceChildren();stores.replaceChildren();
-   if(loaded)notice(msg,found.length+' item'+(found.length===1?'':'s')+' · '+shops.length+' known merchant'+(shops.length===1?'':'s'));
+   if(loaded)notice(msg,found.length+' item'+(found.length===1?'':'s')+' · '+shops.length+' known business'+(shops.length===1?'':'es'));
    for(let i of found){
     let s=map.get(i.merchant_id),row=el('article','merchant-search-row'),main=el('div'),price=el('div','merchant-price');
     main.append(el('h3','',i.name),button(shopName(s)+(location(s)?' · '+location(s):''),()=>{if(alive()&&canLeave())openMerchant(s.id)},'merchant-shop-link'),el('div','merchant-item-meta',i.category+' · '+i.availability));
@@ -84,16 +113,16 @@ function create({client,readRows,result,getMember,canEdit,canLeave,isDirty,isBus
     row.append(main,price);list.append(row);
    }
    if(loaded&&!found.length)list.append(muted(q.value||cat.value||av.value||loc.value?'No matching inventory. Try a different search or filter.':'No structured inventory recorded yet. Open a merchant to add discovered items.'));
-   const known=shops.filter(s=>(!opts.location||location(s)===opts.location)&&(!opts.query||matches([shopName(s),location(s),s.content?.summary,s.content?.description,s.content?.inventory,s.content?.price_notes].join(' '),opts.query)||found.some(i=>i.merchant_id===s.id)));
+   const known=shops.filter(s=>(!opts.location||location(s)===opts.location)&&(!opts.query||matches([shopName(s),shopType(s),location(s),s.content?.summary,s.content?.description,s.content?.inventory,s.content?.price_notes].join(' '),opts.query)||found.some(i=>i.merchant_id===s.id)));
    if(known.length){
-    stores.append(el('h3','','Known merchants'));const cards=el('div','merchant-shop-grid');
+    stores.append(el('h3','','Known merchants & inns'));const cards=el('div','merchant-shop-grid');
     for(let s of known){
      let card=el('article','merchant-shop-card'),count=items.filter(i=>i.merchant_id===s.id&&!i.archived).length;
-     card.append(el('h4','',shopName(s)),muted(location(s)||'Location not recorded'));
+     card.append(el('h4','',shopName(s)),el('small','merchant-item-meta',shopType(s)),muted(location(s)||'Location not recorded'));
      if(s.content?.summary)card.append(el('p','merchant-item-notes',str(s.content.summary)));
-     card.append(el('small','',count+' recorded item'+(count===1?'':'s')+(s.content?.inventory?' · Inventory notes available':'')),button('Open merchant',()=>{if(alive()&&canLeave())openMerchant(s.id)}));cards.append(card);
+     card.append(el('small','',count+' recorded item'+(count===1?'':'s')+(s.content?.inventory?' · Inventory notes available':'')),button(s.entry_type==='inn'?'Open inn':'Open merchant',()=>{if(alive()&&canLeave())openMerchant(s.id)}));cards.append(card);
     }stores.append(cards);
-   }else if(!shops.length)stores.append(muted('No merchants have been added to the Archive yet.'));
+   }else if(!shops.length)stores.append(muted('No stores or inns have been added to the Archive yet.'));
   }
   q.oninput=render;cat.onchange=render;av.onchange=render;loc.onchange=render;render();
   loadItems(q=>q.eq('archived',false)).then(r=>{if(!alive())return;items=r;loaded=true;render()}).catch(e=>{if(alive())notice(msg,'Could not load inventory: '+e.message+'. Refresh to try again.')});
@@ -128,7 +157,7 @@ function create({client,readRows,result,getMember,canEdit,canLeave,isDirty,isBus
    const checkbox=el('input');checkbox.type='checkbox';checkbox.onchange=()=>{if(!canStart(alive)){checkbox.checked=showRemoved;return;}showRemoved=checkbox.checked;renderList()};
    const wrap=el('label','merchant-toggle');wrap.append(checkbox,document.createTextNode(' Show removed'));tools.append(wrap);
   }
-  tools.append(button('Refresh',()=>{if(alive()&&canLeave())reload()}));
+  tools.append(button('Refresh',()=>{if(alive()&&canLeave())reload()}));if(returnDirectory)tools.append(button('Back to directory',()=>{if(alive()&&canLeave())returnDirectory()}));
   function finishEditor(){activeCancel=null;editor.replaceChildren();list.hidden=false;tools.hidden=false;setDirty(false)}
   async function mutate(item,patch,description){
    if(!canStart(alive)||!editable())return;
@@ -219,5 +248,5 @@ function create({client,readRows,result,getMember,canEdit,canLeave,isDirty,isBus
  }
  return {directory,inventory,discardEditor,reset,hasEditor:()=>!!activeCancel};
 }
-root.WishspireMerchants={create,itemData,parseBulk,filterItems,visibleShops,previousData,CATEGORIES,AVAILABILITY};
+root.WishspireMerchants={create,isBusiness,itemData,parseBulk,filterItems,visibleShops,previousData,CATEGORIES,AVAILABILITY};
 })(typeof window==='undefined'?globalThis:window);
