@@ -122,7 +122,7 @@ function create({client,readRows,result,getMember,canEdit,canLeave,isDirty,isBus
      if(s.content?.summary)card.append(el('p','merchant-item-notes',str(s.content.summary)));
      card.append(el('small','',count+' recorded item'+(count===1?'':'s')+(s.content?.inventory?' · Inventory notes available':'')),button(s.entry_type==='inn'?'Open inn':'Open merchant',()=>{if(alive()&&canLeave())openMerchant(s.id)}));cards.append(card);
     }stores.append(cards);
-   }else if(!shops.length)stores.append(muted('No stores or inns have been added to the Archive yet.'));
+   }else if(!shops.length)stores.append(muted('No stores or inns have been added to Records yet.'));
   }
   q.oninput=render;cat.onchange=render;av.onchange=render;loc.onchange=render;render();
   loadItems(q=>q.eq('archived',false)).then(r=>{if(!alive())return;items=r;loaded=true;render()}).catch(e=>{if(alive())notice(msg,'Could not load inventory: '+e.message+'. Refresh to try again.')});
