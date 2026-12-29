@@ -40,7 +40,7 @@ assert.match(standard,/@media\(max-width:480px\)\{[\s\S]*?flex:0 0 calc\(\(100% 
 assert.equal((index.match(/class="wish-nav-label"/g)||[]).length,49);
 assert.match(index,/grid-template-areas:"brand context" "nav nav"/);
 const tiles=[...index.matchAll(/<button class="tile" id="([^"]+)"/g)].map(b=>b[1]);
-assert.deepEqual(tiles,['openClock','openJournal','openAtlas','openDirectory','openAdventurers','openHall','openReport']);
+assert.deepEqual(tiles,['openClock','openJournal','openAtlas','openDirectory','openAdventurers','openHall','openReport','openIdeas']);
 assert.match(index,/<b>Adventurer Records<\/b>/);
 assert.match(index,/<b>Adventures<\/b>/);
 assert(index.includes('sandbox="allow-scripts allow-modals"'));

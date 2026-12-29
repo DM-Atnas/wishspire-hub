@@ -28,8 +28,8 @@
 /* Wishspire v0.9.1 — protected raster artwork. No public URLs or permanent client cache. */
 (function(root){
 'use strict';
-const LIMIT=524288, KINDS=['archive','archive_private','atlas','atlas_private','journal','achievement','record'], MIMES=['image/jpeg','image/png','image/webp'];
-const PRIVATE=['archive_private','atlas_private'];
+const LIMIT=524288, KINDS=['archive','archive_private','atlas','atlas_private','journal','achievement','record','idea_private'], MIMES=['image/jpeg','image/png','image/webp'];
+const PRIVATE=['archive_private','atlas_private','idea_private'];
 const META='id,parent_kind,parent_id,caption,mime_type,byte_size,dm_only,archived,is_main,created_by,created_at,updated_at,revision';
 const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
 const checked=(v,msg)=>{if(!v)throw Error(msg)};
