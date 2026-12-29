@@ -1,0 +1,29 @@
+/* Compact gold / amber / crimson campaign time, consistent with the Hub theme. */
+.wish-hub .wish-mini-clock[hidden],.wish-hub .wish-mini-control[hidden]{display:none!important}
+.wish-hub .wish-mini-clock{
+ --mini-ink:#f4d69b;--mini-edge:#8d754e;--mini-fill:#271e2e;
+ display:flex;align-items:center;gap:9px;flex:0 0 auto;max-width:100%;min-width:0;
+ border:1px solid var(--mini-edge);border-radius:8px;padding:7px 10px;
+ background:var(--mini-fill);color:var(--mini-ink);box-shadow:inset 0 0 12px #0002;
+ text-align:left;line-height:1.25;
+}
+.wish-hub button.wish-mini-clock:hover{filter:brightness(1.2)}
+.wish-hub .wish-mini-clock[data-phase="sunset"]{--mini-ink:#ffce86;--mini-edge:#b57b42;--mini-fill:#38251f}
+.wish-hub .wish-mini-clock[data-phase="night"]{--mini-ink:#ffd0cb;--mini-edge:#ad645f;--mini-fill:#3a1b27}
+.wish-hub .wish-mini-clock[data-phase="unknown"]{--mini-ink:#ddd0c3;--mini-edge:#6e6472;--mini-fill:#241e29}
+.wish-mini-icon{font-size:1.5rem;line-height:1;flex:none}
+.wish-mini-readout{display:flex;flex-direction:column;gap:3px;min-width:0}
+.wish-mini-time{font-weight:bold;font-size:.95rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+.wish-mini-status{font-size:.74rem;white-space:normal}
+.wish-mini-control{display:flex;align-items:center;gap:6px;font-size:.8rem;color:#e9bd78;flex-wrap:wrap}
+.wish-hub .wish-mini-select{font:inherit;background:#291e31;color:#f4e8d1;border:1px solid #a5854e;border-radius:5px;padding:5px 8px;width:auto}
+.wish-hub .wish-mini-select:disabled{opacity:.65}
+.wish-hub .wish-nav-banner,.wish-hub #directoryPanel .dir-banner,.wish-hub #atlasPanel .dir-banner{flex-wrap:wrap;gap:10px}
+.wish-hub .wish-nav,.wish-hub .dir-nav{min-width:0}
+@media(max-width:700px){
+ .wish-hub .wish-mini-clock{gap:5px;padding:5px 7px}
+ .wish-mini-time{font-size:.83rem}
+ .wish-mini-status{font-size:.69rem}
+ .wish-mini-icon{font-size:1.2rem}
+ .wish-hub .wish-mini-control{font-size:.72rem}
+}
