@@ -54,3 +54,10 @@
 #directoryPanel .merchant-filters .merchant-field{color:#f1d49a}
 #directoryPanel .merchant-form-message:empty{display:none}
 #directoryPanel .merchant-search-row>div,#directoryPanel .merchant-card-top>div{min-width:0}
+#directoryPanel .merchant-new-business:empty{display:none}
+#directoryPanel .merchant-business-form{margin-top:14px}
+#directoryPanel .merchant-business-form h3{margin:0;color:#4d2d40}
+#directoryPanel .merchant-business-form .merchant-muted{color:#6b5348}
+#directoryPanel .merchant-business-form .merchant-field{color:#4e342c}
+#directoryPanel .merchant-business-form .merchant-field :is(input,select,textarea){background:#fff9e9;color:#3c2b2b}
+#directoryPanel .merchant-directory-head [hidden],#directoryPanel .merchant-filters[hidden],#directoryPanel .merchant-results[hidden],#directoryPanel .merchant-stores[hidden]{display:none!important}
