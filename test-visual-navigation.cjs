@@ -15,7 +15,7 @@ assert.equal(navs.length,7);
 const expectedActive=['Hub','Records','Atlas','Adventures','Clock','Journal','Hall'];
 let standardIcons;
 for(const [i,nav] of navs.entries()){
- const buttons=[...nav[1].matchAll(/<button([^>]*)><span[^>]*>([^<]+)<\/span>([^<]+)<\/button>/g)];
+ const buttons=[...nav[1].matchAll(/<button([^>]*)><span[^>]*>([^<]+)<\/span><span class="wish-nav-label">([^<]+)<\/span><\/button>/g)];
  assert.deepEqual(buttons.map(b=>b[3]),order);
  const icons=buttons.map(b=>b[2]);
  if(i===0)standardIcons=icons;else assert.deepEqual(icons,standardIcons);
@@ -28,6 +28,12 @@ for(const [i,nav] of navs.entries()){
 assert.equal((index.match(/class="wish-header-context"/g)||[]).length,7);
 assert.match(index,/grid-template-columns:repeat\(7,minmax\(0,1fr\)\)/);
 assert.match(index,/grid-template-areas:"brand nav context"/);
+const standard=index.match(/<style id="wish-navigation-standard">([\s\S]*?)<\/style>/)[1];
+assert.match(standard,/max-width:830px/);
+assert.match(standard,/gap:9px/);
+assert.match(standard,/\.wish-nav-label\{[^}]*max-width:100%[^}]*overflow-wrap:anywhere/);
+assert.match(standard,/@media\(max-width:870px\)\{[^}]*grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+assert.equal((index.match(/class="wish-nav-label"/g)||[]).length,49);
 assert.match(index,/grid-template-areas:"brand context" "nav nav"/);
 const tiles=[...index.matchAll(/<button class="tile" id="([^"]+)"/g)].map(b=>b[1]);
 assert.deepEqual(tiles,['openClock','openJournal','openAtlas','openDirectory','openAdventurers','openHall','openReport']);
