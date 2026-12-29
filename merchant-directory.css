@@ -1,0 +1,63 @@
+/* Shared Archive palette, compact item reference cards and responsive forms. */
+#directoryPanel.merchant-directory-mode .dir-layout{grid-template-columns: minmax(220px,265px) minmax(0,1fr)}
+#directoryPanel.merchant-directory-mode #dirContext{display:none}
+#directoryPanel #dirMerchants.active{border-color:#dfbc7f;box-shadow:inset 0 -2px #e4b475}
+#directoryPanel .merchant-directory-head,#directoryPanel .merchant-inventory-head,#directoryPanel .merchant-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#directoryPanel .merchant-directory-head h2,#directoryPanel .merchant-inventory-head h3{margin:0}
+#directoryPanel .merchant-muted{color:#bdaac4;font-size:.9rem;margin:6px 0 10px}
+#directoryPanel .dir-parchment .merchant-muted{color:#6b5348}
+#directoryPanel .merchant-filters{display:grid;grid-template-columns:2fr repeat(3,minmax(105px,1fr));align-items:end;gap:10px;border:1px solid #66516c;background:#211827;border-radius:8px;padding:13px;margin:14px 0}
+#directoryPanel .merchant-field{display:flex;flex-direction:column;gap:5px;margin:0;font-weight:bold;font-size:.85rem;color:inherit}
+#directoryPanel .merchant-field :is(input,select,textarea){box-sizing:border-box;width:100%;min-width:0;margin:0;padding:9px 10px;border:1px solid #947d9a;border-radius:5px;font:inherit;font-weight:400}
+#directoryPanel .merchant-filters :is(input,select),#directoryPanel .merchant-directory-mode select{background:#100d16;color:#f2e5d2}
+#directoryPanel .merchant-search-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(95px,auto);gap:12px;padding:13px 15px;border:1px solid #6c536d;border-radius:7px;background:#211827;margin:8px 0;overflow-wrap:anywhere}
+#directoryPanel .merchant-search-row h3{font-size:1.1rem;margin:0 0 3px;color:#f1d49a}
+#directoryPanel .merchant-shop-link{background:none;border:0;padding:0;text-align:left;color:#e3c18c;font-size:.9rem;text-decoration:underline;box-shadow:none}
+#directoryPanel .merchant-shop-link:hover{color:#fff0c6}
+#directoryPanel .merchant-price{display:flex;flex-direction:column;gap:3px;text-align:right;max-width:180px}
+#directoryPanel .merchant-price small{font-size:.73rem;opacity:.8}
+#directoryPanel .merchant-price strong{font-size:1rem;color:#f3d6a0;overflow-wrap:anywhere}
+#directoryPanel .dir-parchment .merchant-price strong{color:#5b314c}
+#directoryPanel .merchant-item-meta{display:block;font-size:.8rem;opacity:.8;margin:4px 0}
+#directoryPanel .merchant-item-notes{font-size:.9rem;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}
+#directoryPanel .merchant-stores{margin:24px 0 8px}
+#directoryPanel .merchant-shop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:10px}
+#directoryPanel .merchant-shop-card{background:#211827;border:1px solid #6c536d;border-radius:8px;padding:12px;display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}
+#directoryPanel .merchant-shop-card h4{color:#ecc58a;font-size:1.05rem;margin:0}
+#directoryPanel .merchant-shop-card button{margin-top:auto}
+#directoryPanel .merchant-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+#directoryPanel .merchant-actions button,#directoryPanel .merchant-shop-card button,#directoryPanel .merchant-history-event button{font-size:.83rem;padding:7px 10px}
+#directoryPanel .merchant-primary{background:linear-gradient(160deg,#66426c,#37243f);border-color:#ad8556;color:#ffe6b6}
+#directoryPanel .merchant-toggle{display:flex;align-items:center;gap:5px;font-size:.82rem;white-space:nowrap;margin:0}
+#directoryPanel .merchant-toggle input{width:auto!important;display:inline-block;margin:0}
+#directoryPanel .merchant-inventory-list{display:grid;gap:10px;margin-top:8px}
+#directoryPanel .merchant-inventory-card{border:1px solid #b79b72;background:#fbefd3;color:#412d24;padding:12px;border-radius:7px;overflow-wrap:anywhere}
+#directoryPanel .merchant-inventory-card h4{font-size:1.07rem;margin:0;color:#4d2d40}
+#directoryPanel .merchant-inventory-card .merchant-actions{margin-top:9px}
+#directoryPanel .merchant-updated{font-size:.73rem;color:#765d4c}
+#directoryPanel .merchant-removed{opacity:.85;border-style:dashed}
+#directoryPanel .merchant-item-form{display:grid;gap:12px;background:#f8e8c9;border:1px solid #b29773;color:#472d37;padding:14px;border-radius:8px;margin-top:10px}
+#directoryPanel .merchant-item-form h4{margin:0}
+#directoryPanel .merchant-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#directoryPanel .merchant-item-form .merchant-field :is(input,select,textarea){background:#fff9e9;color:#3c2b2b;border-color:#b09878}
+#directoryPanel .merchant-form-message{margin:0;color:#8c2e25;font-size:.9rem;overflow-wrap:anywhere}
+#directoryPanel .merchant-legacy{margin-top:18px;border:1px solid #ad9875;border-radius:6px;padding:10px}
+#directoryPanel .merchant-legacy summary,#directoryPanel .merchant-history-event summary{cursor:pointer;font-weight:bold}
+#directoryPanel .merchant-history h4{margin:8px 0}
+#directoryPanel .merchant-history-event{border-top:1px solid #ccb48c;margin-top:8px;padding-top:8px;font-size:.86rem}
+#directoryPanel .merchant-difference{display:grid;gap:3px;border-bottom:1px solid #ccb48c;padding:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+#directoryPanel .merchant-difference span{font-size:.85rem}
+@media(max-width:1080px){#directoryPanel .merchant-filters{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){#directoryPanel.merchant-directory-mode .dir-layout{display:flex;flex-direction:column}#directoryPanel .merchant-form-grid{grid-template-columns:1fr}#directoryPanel .merchant-search-row{padding:10px;gap:8px}.merchant-price{max-width:130px!important}#directoryPanel .merchant-item-form{padding:10px}}
+@media(max-width:375px){#directoryPanel .merchant-filters{grid-template-columns:1fr}}
+#directoryPanel .dir-parchment .merchant-field,#directoryPanel .dir-parchment .merchant-toggle{color:#4e342c}
+#directoryPanel .merchant-filters .merchant-field{color:#f1d49a}
+#directoryPanel .merchant-form-message:empty{display:none}
+#directoryPanel .merchant-search-row>div,#directoryPanel .merchant-card-top>div{min-width:0}
+#directoryPanel .merchant-new-business:empty{display:none}
+#directoryPanel .merchant-business-form{margin-top:14px}
+#directoryPanel .merchant-business-form h3{margin:0;color:#4d2d40}
+#directoryPanel .merchant-business-form .merchant-muted{color:#6b5348}
+#directoryPanel .merchant-business-form .merchant-field{color:#4e342c}
+#directoryPanel .merchant-business-form .merchant-field :is(input,select,textarea){background:#fff9e9;color:#3c2b2b}
+#directoryPanel .merchant-directory-head [hidden],#directoryPanel .merchant-filters[hidden],#directoryPanel .merchant-results[hidden],#directoryPanel .merchant-stores[hidden]{display:none!important}

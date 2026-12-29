@@ -1,0 +1,26 @@
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const s=fs.readFileSync('index.html','utf8');
+const merchant=fs.readFileSync('merchant-directory.js','utf8');
+const snippet=s.slice(s.indexOf('async function dirArchiveRecord('),s.indexOf('function editDirectory('));
+const shown=s.match(/const dirShown=[^;]+;/)[0];
+const editable=s.match(/const dirCanEdit=[^;]+;/)[0];
+const filter={checked:false};
+let dm=true,priv=false,leave=true,approve=true,stale=false,calls=[],msgs=[],reloads=[];
+let record={id:'joe',revision:4,archived:false,dm_only:false,owner_id:'dm',party_editable:true,content:{description:'Hot dogs'},inventory:[{name:'silk rope'}]};
+const client={from(table){assert.equal(table,'directory_entries');return {update(patch){const q={filters:[],eq(k,v){this.filters.push([k,v]);return this},select(){return this},maybeSingle(){calls.push({patch,filters:this.filters});assert.deepEqual(JSON.parse(JSON.stringify(this.filters)),[['id',record.id],['revision',record.revision]]);if(stale)return null;record.archived=patch.archived;record.dm_only=patch.archived;record.revision++;return {id:record.id}}};return q}}}};
+const ctx=vm.createContext({dirDM:()=>dm,dirPriv:()=>priv,dirCanLeave:()=>leave,dirName:r=>r.id,confirm:()=>approve,dirEpoch:1,dirSaving:false,dirMsg:m=>msgs.push(m),result:async r=>r,client,dirAlive:()=>true,loadDirectory:async id=>reloads.push(id),member:{user_id:'dm'},$:id=>id==='dirShowRemoved'?filter:{hidden:false}});
+(async()=>{
+vm.runInContext(snippet+'\n'+shown+'\n'+editable+'\nthis.archive=dirArchiveRecord;this.shown=dirShown;this.editable=dirCanEdit;',ctx);
+assert.equal(ctx.shown(record),true);
+approve=false;await ctx.archive(record,true);assert.equal(calls.length,0);
+approve=true;dm=false;await ctx.archive(record,true);assert.equal(calls.length,0);
+dm=true;priv=true;await ctx.archive(record,true);assert.equal(calls.length,0);
+priv=false;leave=false;await ctx.archive(record,true);assert.equal(calls.length,0);
+leave=true;await ctx.archive(record,true);assert.equal(record.archived,true);assert.equal(record.content.description,'Hot dogs');assert.equal(record.inventory.length,1);assert.equal(ctx.shown(record),false);assert.equal(ctx.editable(record),false);assert.equal(reloads.at(-1),null);assert.match(msgs.at(-1),/Show removed records/);
+filter.checked=true;assert.equal(ctx.shown(record),true);dm=false;assert.equal(ctx.shown(record),false);dm=true;
+await ctx.archive(record,false);assert.equal(record.archived,false);assert.equal(ctx.shown(record),true);assert.equal(ctx.editable(record),true);assert.equal(reloads.at(-1),'joe');
+stale=true;await ctx.archive(record,true);assert.equal(record.archived,false);assert.match(msgs.at(-1),/changed elsewhere/);assert.equal(ctx.dirSaving,false);
+assert.match(s,/id="dirShowRemoved"/);assert.match(s,/if\(dirDM\(\)&&!priv\)actions\.append\(dirButton\(r\.archived\?'Restore record':'Remove record'/);
+assert.match(merchant,/isBusiness\(s\)&&!s\.dm_only&&!s\.archived/);
+console.log('PASS: DM-only reversible removal, preserved record and inventory, revision conflict, cancelled action, removal filter and merchant exclusion (mock database).');
+})().catch(e=>{console.error(e);process.exitCode=1});
