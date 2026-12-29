@@ -12,7 +12,7 @@ const shopName=s=>str(s?.title)||'Unnamed merchant';
 const location=s=>str(s?.content?.location);
 const isBusiness=s=>['merchant','inn'].includes(s?.entry_type);
 const shopType=s=>s?.entry_type==='inn'?'Inn / tavern':'Merchant / shop';
-const visibleShops=shops=>shops.filter(s=>isBusiness(s)&&!s.dm_only).sort((a,b)=>shopName(a).localeCompare(shopName(b)));
+const visibleShops=shops=>shops.filter(s=>isBusiness(s)&&!s.dm_only&&!s.archived).sort((a,b)=>shopName(a).localeCompare(shopName(b)));
 function itemData(raw){
  const item={name:trim(raw.name),price:trim(raw.price),category:raw.category||'Other',availability:raw.availability||'Unknown',notes:trim(raw.notes)};
  if(!item.name||item.name.length>180)throw Error('Enter an item or service name (1–180 characters).');
@@ -222,7 +222,7 @@ function create({client,readRows,result,getMember,canEdit,canLeave,isDirty,isBus
       changed++;const line=el('div','merchant-difference');line.append(el('b','',labels[k]),el('span','','Before: '+(String(snap[k]??'')||'—')),el('span','','After: '+(String(after[k]??'')||'—')));diff.append(line);
      }
      if(!changed)diff.append(muted('No field differences.'));box.append(diff);
-     box.append(button('Restore this version',()=>{if(dm()&&alive()){try{mutate(item,previousData(snap),'Restore the values before revision '+(Number(h.previous_revision)+1))}catch(e){message(e.message)}}}));host.append(box);
+     if(editable())box.append(button('Restore this version',()=>{if(dm()&&alive()){try{mutate(item,previousData(snap),'Restore the values before revision '+(Number(h.previous_revision)+1))}catch(e){message(e.message)}}}));host.append(box);
     }
    }catch(e){if(alive())host.replaceChildren(muted('Could not load history: '+e.message))}
   }
@@ -239,7 +239,7 @@ function create({client,readRows,result,getMember,canEdit,canLeave,isDirty,isBus
     const actions=el('div','merchant-actions'),historyHost=el('div','merchant-history');
     if(editable()&&!item.archived)actions.append(button('Edit',()=>form(item,false)));
     if(dm()){
-     actions.append(button(item.archived?'Restore item':'Remove item',()=>mutate(item,{archived:!item.archived},(item.archived?'Restore ':'Remove ')+item.name)),button('History',()=>history(item,historyHost)));
+     if(editable())actions.append(button(item.archived?'Restore item':'Remove item',()=>mutate(item,{archived:!item.archived},(item.archived?'Restore ':'Remove ')+item.name)));actions.append(button('History',()=>history(item,historyHost)));
     }
     if(actions.childElementCount)card.append(actions);card.append(historyHost);list.append(card);
    }
