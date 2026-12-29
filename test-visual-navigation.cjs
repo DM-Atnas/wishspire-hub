@@ -7,11 +7,32 @@ for(let [name,source] of [['Journal',journal],['Hall',hall]]){
  assert(!source.includes('<link rel="stylesheet" href="wishspire-theme.css'),name+' must not rely on external CSS');
  assert(source.includes('document.body.classList.toggle("wish-embedded",window.parent!==window)'));
 }
-for(const panel of ['homeNav','journalPanel','hallPanel','clockPanel']){
- const start=index.indexOf('id="'+panel+'"'),end=index.indexOf('</nav>',start);
- const nav=index.slice(start,end);
- for(const name of ['Hub','Archive','Atlas','Journal','Clock','Hall'])assert(nav.includes('>'+name+'</button>'),panel+' missing '+name);
+// A single navigation contract for every room, including the two Directory
+// views and the Adventurer profile area; display names do not change route IDs.
+const order=['Hub','Clock','Journal','Atlas','Records','Adventures','Hall'];
+const navs=[...index.matchAll(/<nav[^>]*aria-label="Wishspire navigation"[^>]*>([\s\S]*?)<\/nav>/g)];
+assert.equal(navs.length,7);
+const expectedActive=['Hub','Records','Atlas','Adventures','Clock','Journal','Hall'];
+let standardIcons;
+for(const [i,nav] of navs.entries()){
+ const buttons=[...nav[1].matchAll(/<button([^>]*)><span[^>]*>([^<]+)<\/span>([^<]+)<\/button>/g)];
+ assert.deepEqual(buttons.map(b=>b[3]),order);
+ const icons=buttons.map(b=>b[2]);
+ if(i===0)standardIcons=icons;else assert.deepEqual(icons,standardIcons);
+ assert.deepEqual(buttons.filter(b=>b[1].includes('aria-current="page"')).map(b=>b[3]),[expectedActive[i]]);
+ const dest=buttons.map(b=>b[1].match(/data-(?:wish|adv)-destination="([^"]*)"/)?.[1]??b[1].match(/id="([^"]+)"/)?.[1]);
+ if(i===1)assert.deepEqual(dest,['dirBack','dirClockNav','dirJournalNav','dirAtlasNav','dirArchiveNav','dirAdventurersNav','dirHallNav']);
+ else if(i===2)assert.deepEqual(dest,['atlasBack','atlasClockNav','atlasJournalNav','atlasNav','atlasArchiveNav','atlasAdventurersNav','atlasHallNav']);
+ else assert.deepEqual(dest,[['','dirBack','atlasBack','','closeClock','closeJournal','closeHall'][i],'openClock','openJournal','openAtlas','openDirectory','openAdventurers','openHall']);
 }
+assert.equal((index.match(/class="wish-header-context"/g)||[]).length,7);
+assert.match(index,/grid-template-columns:repeat\(7,minmax\(0,1fr\)\)/);
+assert.match(index,/grid-template-areas:"brand nav context"/);
+assert.match(index,/grid-template-areas:"brand context" "nav nav"/);
+const tiles=[...index.matchAll(/<button class="tile" id="([^"]+)"/g)].map(b=>b[1]);
+assert.deepEqual(tiles,['openClock','openJournal','openAtlas','openDirectory','openAdventurers','openHall','openReport']);
+assert.match(index,/<b>Adventurer Records<\/b>/);
+assert.match(index,/<b>Adventures<\/b>/);
 assert(index.includes('sandbox="allow-scripts allow-modals"'));
 assert(index.includes('sandbox="allow-scripts allow-modals allow-forms"'));
 assert(!/id="(?:journalFrame|hallFrame)"[^>]*allow-same-origin/.test(index));
@@ -57,5 +78,5 @@ vm.runInContext('let busy=false;'+childCode,child);
  vm.runInContext('busy=false',child);state.dirty=true;await send(3);assert.equal(responses.at(-1).ready,false);assert.equal(finishCalls,0);
  state.dirty=false;await send(4);assert.equal(responses.at(-1).ready,false);assert.equal(finishCalls,1);
  finishResult=true;await send(5);assert.equal(responses.at(-1).ready,true);assert.equal(responses.at(-1).request,5);assert.equal(finishCalls,2);
- console.log('PASS: embedded themes, six navigation tabs on Hub/Journal/Hall, child isolation, journal busy/refusal/draft preservation, request correlation, direct navigation.');
+ console.log('PASS: embedded themes, seven consistent navigation tabs and routes across all seven rooms, child isolation, journal busy/refusal/draft preservation, request correlation, direct navigation.');
 })().catch(e=>{console.error(e);process.exitCode=1});
