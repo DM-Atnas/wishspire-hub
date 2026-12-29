@@ -38,11 +38,23 @@ assert.throws(()=>modePatch(live,'other'));
 // DOM mock: seven click routes plus the full Clock's read-only display.
 class Element{constructor(tag){this.tag=tag;this.children=[];this.dataset={};}append(...args){this.children.push(...args)}setAttribute(k,v){this[k]=v}click(){this.clicked=(this.clicked||0)+1}}
 const els=new Map();
-for(const [selector,target] of destinations){els.set(selector,new Element('header'));if(target&&target!=='report')els.set(target,new Element('button'))}
+for(const [selector,target] of destinations){
+ const banner=new Element('header');
+ if(target!=='report'){
+  banner.context=new Element('div');banner.append(banner.context);
+  banner.querySelector=sel=>sel==='.wish-header-context'?banner.context:null;
+ }
+ els.set(selector,banner);if(target&&target!=='report')els.set(target,new Element('button'));
+}
 const doc={createElement:tag=>new Element(tag),querySelector:s=>els.get(s)};
 let report=0,change;
 const ui=create({document:doc,openFromReport:()=>report++,onLocation:v=>change=v});
 assert.equal(ui.entries.length,8);
+for(const [i,[selector,target]] of destinations.entries()){
+ const banner=els.get(selector);
+ assert.ok((banner.context||banner).children.includes(ui.entries[i].box),'Header clock stays within the context region');
+}
+assert.ok(els.get('#clockPanel .wish-nav-banner').context.children.includes(ui.control));
 ui.render({row:live,member:null,now:anchor,lastSync:anchor});
 assert.ok(ui.entries.every(e=>e.box.hidden));assert.equal(ui.control.hidden,true);
 ui.render({row:live,member:{role:'player'},now:anchor,lastSync:anchor});
