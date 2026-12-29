@@ -26,13 +26,17 @@ for(const [i,nav] of navs.entries()){
  else assert.deepEqual(dest,[['','dirBack','atlasBack','','closeClock','closeJournal','closeHall'][i],'openClock','openJournal','openAtlas','openDirectory','openAdventurers','openHall']);
 }
 assert.equal((index.match(/class="wish-header-context"/g)||[]).length,7);
-assert.match(index,/grid-template-columns:repeat\(7,minmax\(0,1fr\)\)/);
+
 assert.match(index,/grid-template-areas:"brand nav context"/);
 const standard=index.match(/<style id="wish-navigation-standard">([\s\S]*?)<\/style>/)[1];
 assert.match(standard,/max-width:830px/);
 assert.match(standard,/gap:9px/);
-assert.match(standard,/\.wish-nav-label\{[^}]*max-width:100%[^}]*overflow-wrap:anywhere/);
-assert.match(standard,/@media\(max-width:870px\)\{[^}]*grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+assert.match(standard,/grid-area:nav;display:flex;flex-wrap:wrap;justify-content:center/);
+assert.match(standard,/flex:1 1 0;min-width:max-content/);
+assert.match(standard,/button:nth-child\(6\)\{flex-grow:1.4\}/);
+assert.match(standard,/\.wish-nav-label\{[^}]*min-width:max-content[^}]*white-space:nowrap[^}]*overflow-wrap:normal/);
+assert.match(standard,/@media\(max-width:870px\)\{[\s\S]*?flex:0 0 calc\(\(100% - 15px\)\/4\)/);
+assert.match(standard,/@media\(max-width:480px\)\{[\s\S]*?flex:0 0 calc\(\(100% - 10px\)\/3\)/);
 assert.equal((index.match(/class="wish-nav-label"/g)||[]).length,49);
 assert.match(index,/grid-template-areas:"brand context" "nav nav"/);
 const tiles=[...index.matchAll(/<button class="tile" id="([^"]+)"/g)].map(b=>b[1]);
